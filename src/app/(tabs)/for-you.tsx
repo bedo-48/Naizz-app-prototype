@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { View, Text, ScrollView, Pressable } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Screen } from '@/components/Screen';
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
@@ -9,14 +9,16 @@ import { Card } from '@/components/Card';
 import { IconButton } from '@/components/IconButton';
 import { VoiceCard } from '@/components/VoiceCard';
 import { VoicePlayer } from '@/components/VoicePlayer';
+import { RoomCard } from '@/components/RoomCard';
 import { EmptyState } from '@/components/EmptyState';
 import { SectionLabel } from '@/components/SectionLabel';
 import { FeedSkeleton } from '@/components/Skeleton';
 import { colors, spacing, type } from '@/theme';
 import { fetchFeed, incrementPlays } from '@/lib/api';
+import { listLiveRooms } from '@/lib/rooms';
 import { suggestedUsers, toggleFollow } from '@/lib/social';
 import { compact } from '@/lib/format';
-import type { FeedPost, SuggestedUser } from '@/lib/types';
+import type { FeedPost, SuggestedUser, RoomSummary } from '@/lib/types';
 
 const TABS = ['For You', 'Following', 'Topics'] as const;
 type Tab = (typeof TABS)[number];
@@ -77,10 +79,12 @@ function TrendingRow({ rank, post }: { rank: number; post: FeedPost }) {
 }
 
 export default function ForYouScreen() {
+  const router = useRouter();
   const [tab, setTab] = useState<Tab>('For You');
   const [suggested, setSuggested] = useState<SuggestedUser[]>([]);
   const [trending, setTrending] = useState<FeedPost[]>([]);
   const [following, setFollowing] = useState<FeedPost[]>([]);
+  const [rooms, setRooms] = useState<RoomSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [tag, setTag] = useState('Trending');
 
@@ -90,10 +94,16 @@ export default function ForYouScreen() {
 
   const load = useCallback(async () => {
     try {
-      const [s, t, f] = await Promise.all([suggestedUsers(4), fetchFeed('trending'), fetchFeed('following')]);
+      const [s, t, f, r] = await Promise.all([
+        suggestedUsers(4),
+        fetchFeed('trending'),
+        fetchFeed('following'),
+        listLiveRooms(),
+      ]);
       setSuggested(s);
       setTrending(t);
       setFollowing(f);
+      setRooms(r);
     } catch {
       /* ignore */
     } finally {
@@ -143,6 +153,18 @@ export default function ForYouScreen() {
         </ScrollView>
       ) : (
         <ScrollView contentContainerStyle={{ padding: spacing.gutter, gap: spacing.xl }}>
+          {rooms.length > 0 ? (
+            <View style={{ marginHorizontal: -spacing.gutter, gap: spacing.sm }}>
+              <View style={{ paddingHorizontal: spacing.gutter }}>
+                <SectionLabel>Live now</SectionLabel>
+              </View>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.md, paddingHorizontal: spacing.gutter }}>
+                {rooms.map((r) => (
+                  <RoomCard key={r.id} room={r} onPress={() => router.push({ pathname: '/room', params: { id: r.id } })} />
+                ))}
+              </ScrollView>
+            </View>
+          ) : null}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
             {TAGS.map((t) => (
               <Chip

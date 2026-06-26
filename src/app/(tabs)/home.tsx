@@ -1,55 +1,34 @@
 import { useCallback, useState } from 'react';
-import { View, Text, FlatList, ScrollView, Pressable, RefreshControl } from 'react-native';
-import { Feather } from '@expo/vector-icons';
+import { View, Text, FlatList, ScrollView, RefreshControl } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Screen } from '@/components/Screen';
-import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { IconButton } from '@/components/IconButton';
 import { VoiceCard } from '@/components/VoiceCard';
+import { RoomCard } from '@/components/RoomCard';
 import { EmptyState } from '@/components/EmptyState';
 import { FeedSkeleton } from '@/components/Skeleton';
-import { Badge } from '@/components/Badge';
+import { SectionLabel } from '@/components/SectionLabel';
 import { colors, radius, spacing, type, shadow } from '@/theme';
 import { fetchFeed } from '@/lib/api';
 import { listLiveRooms } from '@/lib/rooms';
 import type { FeedPost, RoomSummary } from '@/lib/types';
 
-function RoomsRow({ rooms, onGoLive, onOpen }: { rooms: RoomSummary[]; onGoLive: () => void; onOpen: (id: string) => void }) {
+function LiveNow({ rooms, onOpen }: { rooms: RoomSummary[]; onOpen: (id: string) => void }) {
+  const total = rooms.reduce((n, r) => n + r.listeners, 0);
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.lg, paddingHorizontal: spacing.gutter, paddingVertical: spacing.xs }}>
-      <Pressable onPress={onGoLive} style={{ width: 66, alignItems: 'center', gap: 7 }}>
-        <View
-          style={{
-            width: 62,
-            height: 62,
-            borderRadius: 31,
-            borderWidth: 1.5,
-            borderColor: colors.primary,
-            borderStyle: 'dashed',
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: colors.primarySoft,
-          }}
-        >
-          <Feather name="plus" size={24} color={colors.primary} />
-        </View>
-        <Text style={[type.caption, { color: colors.textSec }]}>Go live</Text>
-      </Pressable>
-      {rooms.map((r) => (
-        <Pressable key={r.id} onPress={() => onOpen(r.id)} style={{ width: 66, alignItems: 'center', gap: 7 }}>
-          <View>
-            <Avatar seed={r.hostUsername} name={r.hostDisplayName} size={62} ring={colors.live} />
-            <View style={{ position: 'absolute', bottom: -3, alignSelf: 'center' }}>
-              <Badge label="LIVE" tone="live" dot />
-            </View>
-          </View>
-          <Text numberOfLines={1} style={[type.caption, { color: colors.ink, maxWidth: 66 }]}>
-            {r.hostDisplayName.split(' ')[0]}
-          </Text>
-        </Pressable>
-      ))}
-    </ScrollView>
+    <View style={{ gap: spacing.sm }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.gutter }}>
+        <SectionLabel>Live now</SectionLabel>
+        <View style={{ flex: 1 }} />
+        <Text style={[type.caption, { color: colors.textMuted }]}>{total} listening</Text>
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.md, paddingHorizontal: spacing.gutter }}>
+        {rooms.map((r) => (
+          <RoomCard key={r.id} room={r} onPress={() => onOpen(r.id)} />
+        ))}
+      </ScrollView>
+    </View>
   );
 }
 
@@ -85,8 +64,8 @@ export default function Home() {
   };
 
   const header = (
-    <View style={{ gap: spacing.lg, paddingBottom: spacing.xs }}>
-      {rooms.length > 0 ? <RoomsRow rooms={rooms} onGoLive={() => router.push('/create-room')} onOpen={(id) => router.push({ pathname: '/room', params: { id } })} /> : null}
+    <View style={{ gap: spacing.lg, paddingTop: spacing.xs, paddingBottom: spacing.xs }}>
+      {rooms.length > 0 ? <LiveNow rooms={rooms} onOpen={(id) => router.push({ pathname: '/room', params: { id } })} /> : null}
       <View style={{ marginHorizontal: spacing.gutter, backgroundColor: colors.cream, borderRadius: radius.xl, padding: spacing.xl, gap: spacing.md, ...shadow.xs }}>
         <View style={{ gap: spacing.xs }}>
           <Text style={[type.title3, { color: colors.ink }]}>Got something to say?</Text>
